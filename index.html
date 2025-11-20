@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MAN - Simple 2 Player Game</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: #222;
+        color: #fafafa;
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+      }
+      .container {
+        max-width: 900px;
+        margin: 40px auto;
+        background: #24292f;
+        border-radius: 16px;
+        box-shadow: 0 8px 32px #1118;
+        padding: 30px 24px 40px 24px;
+      }
+      h2,
+      h3 {
+        text-align: center;
+      }
+      .players {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 40px;
+      }
+      .player-panel {
+        flex: 0 0 45%;
+        background: #2b3137;
+        border-radius: 10px;
+        padding: 15px 18px;
+        position: relative;
+        min-width: 240px;
+      }
+      .char-img {
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #555;
+        background: #333;
+        display: block;
+        margin: 0 auto 8px auto;
+        box-shadow: 0 4px 24px #1116;
+        transition: transform 0.3s, box-shadow 0.3s;
+      }
+      .player-panel.active .char-img {
+        border-color: #42eb8e;
+        box-shadow: 0 6px 32px #42eb8e66, 0 0 20px #42eb8e44;
+        transform: scale(1.05);
+      }
+      .player-name {
+        text-align: center;
+        font-size: 1.1em;
+        font-weight: bold;
+        margin-bottom: 3px;
+      }
+      .stats {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        margin-bottom: 9px;
+        padding: 0 8px;
+      }
+      .stat {
+        font-size: 1em;
+        padding: 3px 9px;
+        background: #424950;
+        border-radius: 6px;
+        min-width: 63px;
+        text-align: center;
+      }
+      .hp-bar-bg,
+      .mana-bar-bg {
+        height: 15px;
+        width: 100%;
+        background: #333;
+        border-radius: 8px;
+        margin-top: 4px;
+        margin-bottom: 3px;
+        overflow: hidden;
+      }
+      .hp-bar {
+        background: linear-gradient(90deg, #56ec92, #26be3a 70%);
+        height: 100%;
+        transition: width 0.3s;
+      }
+      .mana-bar {
+        background: linear-gradient(90deg, #7cdaff, #4aace9 70%);
+        height: 100%;
+        transition: width 0.3s;
+      }
+      .actions {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+      }
+      .actions button {
+        min-width: 90px;
+        padding: 10px 0;
+        border-radius: 7px;
+        border: none;
+        background: #4392f1;
+        color: #fff;
+        font-weight: bold;
+        font-size: 1em;
+        margin: 3px 0;
+        cursor: pointer;
+        box-shadow: 0 2px 9px #0006;
+        transition: transform 0.13s, background 0.12s;
+      }
+      .actions button:disabled {
+        background: #333c;
+        cursor: not-allowed;
+        transform: scale(1);
+        opacity: 0.64;
+      }
+      .actions button:hover:enabled {
+        background: #236cd3;
+        transform: scale(1.06);
+      }
+      .log {
+        background: #181e22;
+        min-height: 84px;
+        margin-top: 20px;
+        max-height: 110px;
+        overflow-y: auto;
+        border-radius: 7px;
+        font-size: 1em;
+        padding: 14px;
+        color: #b0eaff;
+        box-shadow: 0 2px 16px #0003 inset;
+        margin-bottom: 6px;
+      }
+      .gameover {
+        text-align: center;
+        font-size: 1.14em;
+        padding: 15px 0;
+        color: #ff6565;
+        background: #233;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        font-weight: bold;
+        letter-spacing: 1px;
+      }
+      .character-selection {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-top: 40px;
+      }
+      .chars-grid {
+        display: flex;
+        gap: 26px;
+        justify-content: center;
+        margin-top: 15px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+      }
+      .character-card {
+        background: #2d3339;
+        border: 2px solid #3c92fa00;
+        border-radius: 8px;
+        padding: 9px 14px 17px 14px;
+        width: 130px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.2s, transform 0.13s;
+        user-select: none;
+      }
+      .character-card.selected {
+        border-color: #46edb7;
+        background: #263b33;
+        transform: scale(1.06);
+        box-shadow: 0 6px 24px #102f52a8;
+      }
+      .character-card:hover:not(.selected) {
+        border-color: #2e97f0;
+        transform: scale(1.03);
+      }
+      .character-card img {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        object-fit: cover;
+        margin-bottom: 6px;
+        box-shadow: 0 3px 14px #1328ab33;
+        border: 2px solid #444;
+        background: #333;
+        transition: transform 0.2s, border-color 0.2s;
+      }
+      .character-card:hover img {
+        transform: scale(1.08);
+        border-color: #2e97f0;
+      }
+      .character-card.selected img {
+        border-color: #46edb7;
+        box-shadow: 0 4px 20px #46edb766;
+      }
+      .character-card h4 {
+        margin: 6px 0 3px 0;
+        color: #5edbfb;
+        font-size: 1.1em;
+        font-weight: 600;
+      }
+      .character-card .char-desc {
+        color: #b9fdcb;
+        font-size: 0.91em;
+        margin-bottom: 4px;
+      }
+      .char-preview-images {
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+        margin-bottom: 24px;
+        margin-top: 6px;
+        flex-wrap: wrap;
+      }
+      .char-preview-images .preview-img-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 96px;
+      }
+      .char-preview-images img {
+        width: 83px;
+        height: 83px;
+        border-radius: 50%;
+        background: #222;
+        object-fit: cover;
+        box-shadow: 0 1px 12px #0ff4, 0 0 20px #42eb8e88;
+        border: 3px solid #42eb8e;
+        background-color: #222;
+        display: block;
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+      .char-preview-images img:hover {
+        transform: scale(1.1);
+        box-shadow: 0 2px 16px #0ff6, 0 0 30px #42eb8eaa;
+      }
+      .char-preview-images .char-preview-name {
+        color: #33f9ff;
+        margin-top: 7px;
+        font-weight: bold;
+        text-shadow: 0 1px 9px #002c;
+        font-size: 0.97em;
+        text-align: center;
+        word-break: break-word;
+        width: 88px;
+      }
+      .start-btn {
+        background: #49f172;
+        color: #122;
+        padding: 13px 42px;
+        font-size: 1.14em;
+        border: none;
+        border-radius: 10px;
+        font-weight: bold;
+        cursor: pointer;
+        margin-top: 17px;
+        transition: background 0.13s;
+      }
+      .start-btn:disabled {
+        background: #383e38;
+        color: #888;
+        cursor: not-allowed;
+      }
+      @media (max-width: 800px) {
+        .players {
+          flex-direction: column;
+          gap: 34px;
+        }
+        .player-panel {
+          width: 90%;
+          margin: auto;
+        }
+        .char-preview-images {
+          flex-direction: column;
+          gap: 15px;
+          align-items: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>MAN - Game 2 Player</h2>
+      <div id="game-area"></div>
+    </div>
+
+    <script>
+      // --- Character data ---
+      const CHARACTERS = [
+        {
+          name: "Bima",
+          desc: "Prajurit kuat. HP & serangan tinggi.",
+          img: "bima.jpg",
+          baseHP: 160,
+          baseMana: 80,
+          attack: 22,
+          defense: 8,
+          ultDesc: "Serangan Pedang Suci (60 dmg, konsumsi 50 mana)",
+        },
+        {
+          name: "Sakti",
+          desc: "Ahli magic, punya ultimate dashyat.",
+          img: "sakti.jpg",
+          baseHP: 125,
+          baseMana: 120,
+          attack: 14,
+          defense: 6,
+          ultDesc: "Meteor Magic (80 dmg, konsumsi 70 mana)",
+        },
+        {
+          name: "Rantu",
+          desc: "Tahan pukulan. Defense tinggi.",
+          img: "rantu.jpg",
+          baseHP: 200,
+          baseMana: 60,
+          attack: 14,
+          defense: 15,
+          ultDesc: "Body Slam (40 dmg, +rec HP 30, konsumsi 40 mana)",
+        },
+        {
+          name: "Lintang",
+          desc: "Serangan seimbang & heal lumayan.",
+          img: "lintang.jpg",
+          baseHP: 140,
+          baseMana: 95,
+          attack: 19,
+          defense: 8,
+          ultDesc: "Ultra Heal (+70 HP, konsumsi 65 mana)",
+        },
+      ];
+
+      let mode = null; // "friend" or "bot"
+      let playerChar = null;
+      let oppChar = null;
+      let gameState = null;
+
+      function renderCharacterSelection() {
+        // Tampilkan gambar preview char yang PASTI muncul (gunakan explicit image, error handling di onerror)
+        let charImageRow = `
+      <div class="char-preview-images">
+        ${CHARACTERS.map(
+          (c) => `
+          <div class="preview-img-col">
+            <img src="${c.img}" title="${c.name}" alt="${c.name}" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'83\' height=\'83\'%3E%3Crect width=\'83\' height=\'83\' fill=\'%23667eea\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'white\' font-size=\'32\' font-weight=\'bold\'%3E${c.name[0]}%3C/text%3E%3C/svg%3E';">
+            <div class="char-preview-name">${c.name}</div>
+          </div>
+        `
+        ).join("")}
+      </div>
+      `;
+        document.getElementById("game-area").innerHTML = `
+        <div class="character-selection" id="char-select">
+          <h3>Pilih Character</h3>
+          ${charImageRow}
+          <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+            <div>
+              <b>Pemain 1:</b>
+              <div class="chars-grid" id="grid-p1">
+                <!-- Player 1 Character Options -->
+                ${CHARACTERS.map(
+                  (c, i) => `
+                  <div class="character-card" data-char-index="${i}" data-for="p1">
+                    <img src="${c.img}" alt="${c.name}" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'70\' height=\'70\'%3E%3Crect width=\'70\' height=\'70\' fill=\'%23667eea\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'white\' font-size=\'28\' font-weight=\'bold\'%3E${c.name[0]}%3C/text%3E%3C/svg%3E';">
+                    <h4>${c.name}</h4>
+                    <div class="char-desc">${c.desc}</div>
+                  </div>
+                `
+                ).join("")}
+              </div>
+            </div>
+            <div>
+              <b>Pemain 2 (Kawan atau Bot):</b>
+              <div class="chars-grid" id="grid-p2">
+                <!-- Player 2 Character Options -->
+                ${CHARACTERS.map(
+                  (c, i) => `
+                  <div class="character-card" data-char-index="${i}" data-for="p2">
+                    <img src="${c.img}" alt="${c.name}" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'70\' height=\'70\'%3E%3Crect width=\'70\' height=\'70\' fill=\'%23667eea\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'white\' font-size=\'28\' font-weight=\'bold\'%3E${c.name[0]}%3C/text%3E%3C/svg%3E';">
+                    <h4>${c.name}</h4>
+                    <div class="char-desc">${c.desc}</div>
+                  </div>
+                `
+                ).join("")}
+              </div>
+            </div>
+          </div>
+          <div style="margin: 22px 0 0 0; text-align: center;">
+            <label><input type="radio" name="mode" value="friend" checked> <span style="font-weight:600">VS Kawan</span></label> &nbsp;
+            <label><input type="radio" name="mode" value="bot"> <span style="font-weight:600">VS Bot</span></label>
+          </div>
+          <button class="start-btn" id="start-btn" disabled>Mulai Game</button>
+        </div>
+      `;
+        // Add listeners for selection
+        document
+          .querySelectorAll('.character-card[data-for="p1"]')
+          .forEach((card) => {
+            card.onclick = () => {
+              document
+                .querySelectorAll('.character-card[data-for="p1"]')
+                .forEach((c) => c.classList.remove("selected"));
+              card.classList.add("selected");
+              playerChar = CHARACTERS[+card.dataset.charIndex];
+              enableStartIfReady();
+            };
+          });
+        document
+          .querySelectorAll('.character-card[data-for="p2"]')
+          .forEach((card) => {
+            card.onclick = () => {
+              document
+                .querySelectorAll('.character-card[data-for="p2"]')
+                .forEach((c) => c.classList.remove("selected"));
+              card.classList.add("selected");
+              oppChar = CHARACTERS[+card.dataset.charIndex];
+              enableStartIfReady();
+            };
+          });
+        document.querySelectorAll('input[name="mode"]').forEach((radio) => {
+          radio.onchange = () => {
+            mode = radio.value;
+          };
+        });
+        mode = "friend";
+        function enableStartIfReady() {
+          let btn = document.getElementById("start-btn");
+          btn.disabled = !(playerChar && oppChar);
+        }
+        document.getElementById("start-btn").onclick = startGame;
+      }
+
+      function startGame() {
+        // copy character stats so it's not reference
+        let p1 = JSON.parse(JSON.stringify(playerChar));
+        let p2 = JSON.parse(JSON.stringify(oppChar));
+        [p1, p2].forEach((p) => {
+          p.HP = p.baseHP;
+          p.MP = p.baseMana;
+          p.ultCharge = 0;
+          p.defending = false;
+          p.cooldown = 0;
+        });
+        gameState = {
+          turn: 0, // 0: p1, 1: p2
+          logs: ["Game dimulai!"],
+          over: false,
+          winner: null,
+          mode: mode,
+          P: [p1, p2],
+        };
+        renderGame();
+      }
+
+      function playerName(idx) {
+        return idx === 0 ? "Pemain 1" : mode === "bot" ? "Bot" : "Pemain 2";
+      }
+
+      function renderGame(overMsg) {
+        let [p1, p2] = gameState.P;
+        document.getElementById("game-area").innerHTML = `
+        <div class="players">
+          ${[p1, p2]
+            .map(
+              (p, i) => `
+            <div class="player-panel ${i === gameState.turn ? "active" : ""}">
+              <div class="player-name">${playerName(i)}</div>
+              <img class="char-img" src="${p.img}" alt="${
+                p.name
+              }-img" loading="lazy" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'90\' height=\'90\'%3E%3Crect width=\'90\' height=\'90\' fill=\'%23667eea\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dy=\'.3em\' fill=\'white\' font-size=\'36\' font-weight=\'bold\'%3E${
+                p.name[0]
+              }%3C/text%3E%3C/svg%3E';">
+              <div style="text-align: center; font-weight: 600; margin-bottom: 4px; color: #42eb8e">${
+                p.name
+              }</div>
+              <div style="font-size:0.93em; text-align: center; opacity: .7;" title="${
+                p.ultDesc
+              }">${p.desc}</div>
+              <div class="stats">
+                <div class="stat">HP: ${p.HP}</div>
+                <div class="stat">Mana: ${p.MP}</div>
+              </div>
+              <div class="hp-bar-bg" title="HP">
+                <div class="hp-bar" style="width:${Math.max(
+                  0,
+                  Math.round((100 * p.HP) / p.baseHP)
+                )}%;"></div>
+              </div>
+              <div class="mana-bar-bg" title="Mana">
+                <div class="mana-bar" style="width:${Math.max(
+                  0,
+                  Math.round((100 * p.MP) / p.baseMana)
+                )}%;"></div>
+              </div>
+              ${
+                p.defending
+                  ? '<div style="color:#ffdf62;text-align:center;font-size:0.97em;">DEFEND Aktif!</div>'
+                  : ""
+              }
+              ${
+                p.cooldown > 0
+                  ? `<div style="color:#fb7e93;text-align:center;font-size:0.94em;">ULTIMATE cooldown (${p.cooldown})</div>`
+                  : ""
+              }
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+        
+        ${
+          gameState.over
+            ? '<div class="gameover">' + overMsg + "</div>"
+            : `
+        <div class="actions">
+          ${
+            gameState.turn === 0 || mode === "friend"
+              ? `
+            <button id="attack-btn" ${
+              isDisabled("attack") ? "disabled" : ""
+            }>Serang</button>
+            <button id="defend-btn" ${
+              isDisabled("defend") ? "disabled" : ""
+            }>Defend</button>
+            <button id="heal-btn"   ${
+              isDisabled("heal") ? "disabled" : ""
+            }>Heal (-20 Mana)</button>
+            <button id="ult-btn"    ${
+              isDisabled("ult") ? "disabled" : ""
+            }>Ultimate</button>
+          `
+              : `
+            <button disabled>Bilang Cekatan...</button>
+          `
+          }
+        </div>
+        `
+        }
+        
+        <div class="log" id="log-box"></div>
+        <div style="text-align:center; margin-top:17px;">
+          <button class="start-btn" onclick="window.location.reload()">Main Lagi</button>
+        </div>
+      `;
+        updateLog();
+
+        if (!gameState.over && gameState.turn === 1 && mode === "bot") {
+          setTimeout(botMove, 1100);
+        }
+        if (!gameState.over && (gameState.turn === 0 || mode === "friend")) {
+          document
+            .getElementById("attack-btn")
+            ?.addEventListener("click", () => doMove("attack"));
+          document
+            .getElementById("defend-btn")
+            ?.addEventListener("click", () => doMove("defend"));
+          document
+            .getElementById("heal-btn")
+            ?.addEventListener("click", () => doMove("heal"));
+          document
+            .getElementById("ult-btn")
+            ?.addEventListener("click", () => doMove("ult"));
+        }
+
+        function updateLog() {
+          let logBox = document.getElementById("log-box");
+          logBox.innerHTML = gameState.logs
+            .slice(-7)
+            .map((l) => "<div>" + l + "</div>")
+            .join("");
+          logBox.scrollTop = logBox.scrollHeight;
+        }
+        function isDisabled(action) {
+          let You = gameState.P[gameState.turn];
+          if (action === "heal") return You.MP < 20 || You.HP >= You.baseHP;
+          if (action === "ult")
+            return (
+              You.cooldown > 0 ||
+              You.MP < ultCost(You) ||
+              (You.name === "Lintang" && You.HP >= You.baseHP)
+            );
+          return false;
+        }
+        function ultCost(p) {
+          if (p.name === "Bima") return 50;
+          if (p.name === "Sakti") return 70;
+          if (p.name === "Rantu") return 40;
+          if (p.name === "Lintang") return 65;
+        }
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function doMove(action) {
+        if (gameState.over) return;
+        let [You, Opp] = [
+          gameState.P[gameState.turn],
+          gameState.P[1 - gameState.turn],
+        ];
+        let msg = "";
+        if (action === "attack") {
+          let dmg = Math.max(
+            0,
+            You.attack - (Opp.defending ? Opp.defense * 2 : Opp.defense)
+          );
+          Opp.HP = clamp(Opp.HP - dmg, 0, Opp.baseHP);
+          msg = `<b>${playerName(
+            gameState.turn
+          )}</b> menyerang! <b>${playerName(
+            1 - gameState.turn
+          )}</b> kena <b>${dmg}</b> dmg.`;
+        } else if (action === "defend") {
+          You.defending = true;
+          msg = `<b>${playerName(
+            gameState.turn
+          )}</b> memilih bertahan - DEF naik dua Kali!`;
+        } else if (action === "heal") {
+          if (You.MP >= 20 && You.HP < You.baseHP) {
+            You.MP -= 20;
+            let heal = 24 + Math.floor(Math.random() * 8);
+            if (You.name === "Lintang") heal += 12;
+            let healed = clamp(You.HP + heal, 0, You.baseHP);
+            let diff = healed - You.HP;
+            You.HP = healed;
+            msg = `<b>${playerName(
+              gameState.turn
+            )}</b> Healing +${diff} HP! (-20 Mana)`;
+          }
+        } else if (action === "ult") {
+          msg = useUltimate(You, Opp, gameState.turn, gameState.logs);
+        }
+
+        // clear defend for next turn
+        You.defending = action === "defend";
+        // ULT cooldown - only after ult
+        if (action === "ult") {
+          You.cooldown = You.name === "Lintang" ? 2 : 3;
+        } else if (You.cooldown > 0) {
+          You.cooldown--;
+        }
+
+        // check defeat
+        let winner = null;
+        if (Opp.HP <= 0 && You.HP <= 0) winner = "Seri!";
+        else if (Opp.HP <= 0) winner = playerName(gameState.turn) + " menang!";
+        else if (You.HP <= 0)
+          winner = playerName(1 - gameState.turn) + " menang!";
+        // log
+        if (msg) gameState.logs.push(msg);
+
+        // Next turn or end
+        if (winner) {
+          gameState.over = true;
+          gameState.winner = winner;
+          renderGame(winner);
+        } else {
+          gameState.turn = 1 - gameState.turn;
+          renderGame();
+        }
+      }
+
+      function useUltimate(You, Opp, turn, logs) {
+        let msg = "";
+        if (You.name === "Bima") {
+          if (You.MP < 50) return;
+          You.MP -= 50;
+          let dmg = 60 + Math.floor(Math.random() * 7);
+          Opp.HP = clamp(Opp.HP - dmg, 0, Opp.baseHP);
+          msg = `<b>${playerName(
+            turn
+          )}</b> menggunakan <b>PEDANG SUCI</b>! <b>${playerName(
+            1 - turn
+          )}</b> kena <b>${dmg}</b> dmg besar!`;
+        } else if (You.name === "Sakti") {
+          if (You.MP < 70) return;
+          You.MP -= 70;
+          let dmg = 80 + Math.floor(Math.random() * 8);
+          Opp.HP = clamp(Opp.HP - dmg, 0, Opp.baseHP);
+          msg = `<b>${playerName(
+            turn
+          )}</b> mengeluarkan <b>METEOR MAGIC</b>! <b>${playerName(
+            1 - turn
+          )}</b> KEBOM <b>${dmg}</b> dmg!`;
+        } else if (You.name === "Rantu") {
+          if (You.MP < 40) return;
+          You.MP -= 40;
+          let dmg = 40 + Math.floor(Math.random() * 6);
+          let heal = 30;
+          Opp.HP = clamp(Opp.HP - dmg, 0, Opp.baseHP);
+          let healed = clamp(You.HP + heal, 0, You.baseHP);
+          let diff = healed - You.HP;
+          You.HP = healed;
+          msg = `<b>${playerName(
+            turn
+          )}</b> ULT <b>BODY SLAM</b>! <b>${playerName(
+            1 - turn
+          )}</b> kena <b>${dmg}</b> dmg & ${playerName(
+            turn
+          )} heal +${diff} HP!`;
+        } else if (You.name === "Lintang") {
+          if (You.MP < 65 || You.HP >= You.baseHP) return;
+          You.MP -= 65;
+          let heal = 70 + Math.floor(Math.random() * 11);
+          let healed = clamp(You.HP + heal, 0, You.baseHP);
+          let diff = healed - You.HP;
+          You.HP = healed;
+          msg = `<b>${playerName(
+            turn
+          )}</b> ULT <b>ULTRA HEAL</b>! Pulih +${diff} HP total!`;
+        }
+        return msg;
+      }
+
+      function botMove() {
+        let [bot, enemy] = [gameState.P[1], gameState.P[0]];
+        // Prioritas: Heal kalo HP <50% dan ada mana, ULT kalo bisa, attack kalau hp musuh sisa dikit, acak defend sesekali
+        let moves = [];
+        if (bot.HP < bot.baseHP * 0.42 && bot.MP >= 20 && bot.HP < bot.baseHP)
+          moves.push("heal");
+        if (
+          bot.cooldown === 0 &&
+          bot.MP >= ultCost(bot) &&
+          !(bot.name === "Lintang" && bot.HP === bot.baseHP)
+        )
+          moves.push("ult");
+        if (enemy.HP < 25) moves.push("attack", "attack");
+        moves.push("attack", "defend", "attack", "defend");
+        // Random: bias ke heal/ult bila prioritas close
+        let action = moves[Math.floor(Math.random() * moves.length)];
+        setTimeout(() => doMove(action), 650);
+
+        function ultCost(p) {
+          if (p.name === "Bima") return 50;
+          if (p.name === "Sakti") return 70;
+          if (p.name === "Rantu") return 40;
+          if (p.name === "Lintang") return 65;
+        }
+      }
+
+      // Mulai character selection
+      renderCharacterSelection();
+    </script>
+  </body>
+</html>
